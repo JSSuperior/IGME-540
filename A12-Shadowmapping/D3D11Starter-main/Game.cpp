@@ -67,47 +67,92 @@ Game::Game()
 	activeCameraNum = 0;
 
 	// Setup lights
+	// The Sun
 	Light directionalLight1 = {};
 	directionalLight1.Type = LIGHT_TYPE_DIRECTIONAL;
-	directionalLight1.Direction = DirectX::XMFLOAT3(1.0f, 0.0f, 0.0f);
+	directionalLight1.Direction = DirectX::XMFLOAT3(1.0f, -1.0f, 0.0f);
 	directionalLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-	directionalLight1.Intensity = 3.0f;
+	directionalLight1.Intensity = 1.0f;
 
-	Light directionalLight2 = {};
-	directionalLight2.Type = LIGHT_TYPE_DIRECTIONAL;
-	directionalLight2.Direction = DirectX::XMFLOAT3(-1.0f, 0.0f, 0.0f);
-	directionalLight2.Color = DirectX::XMFLOAT3(1.0f, 0.2f, 0.2f);
-	directionalLight2.Intensity = 0.5f;
+	//Light directionalLight2 = {};
+	//directionalLight2.Type = LIGHT_TYPE_DIRECTIONAL;
+	//directionalLight2.Direction = DirectX::XMFLOAT3(-1.0f, 0.0f, 0.0f);
+	//directionalLight2.Color = DirectX::XMFLOAT3(1.0f, 0.2f, 0.2f);
+	//directionalLight2.Intensity = 0.5f;
 
-	Light pointLight1 = {};
-	pointLight1.Type = LIGHT_TYPE_POINT;
-	pointLight1.Position = DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f);
-	pointLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-	pointLight1.Intensity = 1.0f;
-	pointLight1.Range = 10.0f;
+	//Light pointLight1 = {};
+	//pointLight1.Type = LIGHT_TYPE_POINT;
+	//pointLight1.Position = DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f);
+	//pointLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+	//pointLight1.Intensity = 1.0f;
+	//pointLight1.Range = 10.0f;
 
-	Light pointLight2 = {};
-	pointLight2.Type = LIGHT_TYPE_POINT;
-	pointLight2.Position = DirectX::XMFLOAT3(9.0f, 1.0f, 0.0f);
-	pointLight2.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-	pointLight2.Intensity = 1.0f;
-	pointLight2.Range = 1.0f;
+	//Light pointLight2 = {};
+	//pointLight2.Type = LIGHT_TYPE_POINT;
+	//pointLight2.Position = DirectX::XMFLOAT3(9.0f, 1.0f, 0.0f);
+	//pointLight2.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+	//pointLight2.Intensity = 1.0f;
+	//pointLight2.Range = 1.0f;
 
-	Light spotLight1 = {};
-	spotLight1.Type = LIGHT_TYPE_SPOT;
-	spotLight1.Position = DirectX::XMFLOAT3(3.0f, 2.0f, 0.0f);
-	spotLight1.Direction = DirectX::XMFLOAT3(0.0f, -1.0f, 0.0f);
-	spotLight1.SpotInnerAngle = DirectX::XMConvertToRadians(20.0f);
-	spotLight1.SpotOuterAngle = DirectX::XMConvertToRadians(30.0f);
-	spotLight1.Color = DirectX::XMFLOAT3(0.2f, 1.0f, 0.2f);
-	spotLight1.Intensity = 1.0f;
-	spotLight1.Range = 10.0f;
+	//Light spotLight1 = {};
+	//spotLight1.Type = LIGHT_TYPE_SPOT;
+	//spotLight1.Position = DirectX::XMFLOAT3(3.0f, 2.0f, 0.0f);
+	//spotLight1.Direction = DirectX::XMFLOAT3(0.0f, -1.0f, 0.0f);
+	//spotLight1.SpotInnerAngle = DirectX::XMConvertToRadians(20.0f);
+	//spotLight1.SpotOuterAngle = DirectX::XMConvertToRadians(30.0f);
+	//spotLight1.Color = DirectX::XMFLOAT3(0.2f, 1.0f, 0.2f);
+	//spotLight1.Intensity = 1.0f;
+	//spotLight1.Range = 10.0f;
 
 	sceneLights[0] = directionalLight1;
-	sceneLights[1] = directionalLight2;
-	sceneLights[2] = pointLight1;
-	sceneLights[3] = pointLight2;
-	sceneLights[4] = spotLight1;
+	//sceneLights[1] = directionalLight2;
+	//sceneLights[2] = pointLight1;
+	//sceneLights[3] = pointLight2;
+	//sceneLights[4] = spotLight1;
+
+	// Shadow map texture
+	D3D11_TEXTURE2D_DESC shadowDesc = {};
+	shadowDesc.Width = shadowMapResolution;
+	shadowDesc.Height = shadowMapResolution;
+	shadowDesc.ArraySize = 1;
+	shadowDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+	shadowDesc.CPUAccessFlags = 0;
+	shadowDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+	shadowDesc.MipLevels = 1;
+	shadowDesc.MiscFlags = 0;
+	shadowDesc.SampleDesc.Count = 1;
+	shadowDesc.SampleDesc.Quality = 0;
+	shadowDesc.Usage = D3D11_USAGE_DEFAULT;
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> shadowTexture;
+	Graphics::Device->CreateTexture2D(&shadowDesc, 0, shadowTexture.GetAddressOf());
+
+	// Depth stencil view
+	D3D11_DEPTH_STENCIL_VIEW_DESC shadowDSDesc = {};
+	shadowDSDesc.Format = DXGI_FORMAT_D32_FLOAT;
+	shadowDSDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	shadowDSDesc.Texture2D.MipSlice = 0;
+	Graphics::Device->CreateDepthStencilView(
+		shadowTexture.Get(),
+		&shadowDSDesc,
+		shadowDSV.GetAddressOf()
+	);
+
+	// Shadowmap SRV
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	srvDesc.Texture2D.MostDetailedMip = 0;
+	Graphics::Device->CreateShaderResourceView(
+		shadowTexture.Get(),
+		&srvDesc,
+		shadowSRV.GetAddressOf()
+	);
+
+	//// Light view matrix (initial value)
+	//DirectX::XMMATRIX lightView = XMMatrixLookToLH(
+	//	-li
+	//);
 }
 
 
@@ -307,12 +352,15 @@ void Game::CreateGeometry()
 	gameEntities[1]->GetTransform()->MoveAbsolute(-6, 0, 0);
 	gameEntities[2]->GetTransform()->MoveAbsolute(-3, 0, 0);
 	gameEntities[3]->GetTransform()->MoveAbsolute(0, 0, 0);
-	gameEntities[4]->GetTransform()->MoveAbsolute(3, 0, 0);
 	gameEntities[5]->GetTransform()->MoveAbsolute(6, 0, 0);
 	gameEntities[6]->GetTransform()->MoveAbsolute(9, 0, 0);
 	gameEntities[7]->GetTransform()->MoveAbsolute(12, 0, 0);
 	gameEntities[8]->GetTransform()->MoveAbsolute(15, 0, 0);
 	//gameEntities[9]->GetTransform()->MoveAbsolute(18, 0, 0);
+
+	// Making floor
+	gameEntities[4]->GetTransform()->MoveAbsolute(0, -3, 0);
+	gameEntities[4]->GetTransform()->SetScale(20,1,20);
 
 	// SKYBOX STUFF
 	// Loading skybox shaders
@@ -392,8 +440,10 @@ void Game::Update(float deltaTime, float totalTime)
 {
 	Game::ImGuiUpdate(deltaTime);
 
-	for (std::shared_ptr<GameEntity> gameEntity : gameEntities) {
-		gameEntity->GetTransform()->SetRotation(0, totalTime, 0);
+	for (unsigned int i = 0; i < gameEntities.size(); i++) {
+		if (i != 4) {
+			gameEntities[i]->GetTransform()->SetRotation(0, totalTime, 0);
+		}
 	}
 
 	cameras[activeCameraNum]->Update(deltaTime);

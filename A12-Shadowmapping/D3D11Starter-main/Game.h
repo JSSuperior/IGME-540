@@ -76,5 +76,12 @@ private:
 
 	// Sky
 	std::shared_ptr<Sky> sky;
+
+	// Shadowmap items
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilView> shadowDSV;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shadowSRV;
+	DirectX::XMFLOAT4X4 lightViewMatrix;
+	DirectX::XMFLOAT4X4 lightProjectionMatrix;
+	int shadowMapResolution = 1024; // should be a power of 2
 };
 
