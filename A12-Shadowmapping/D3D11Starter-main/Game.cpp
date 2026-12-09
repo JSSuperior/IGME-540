@@ -70,7 +70,7 @@ Game::Game()
 	// The Sun
 	Light directionalLight1 = {};
 	directionalLight1.Type = LIGHT_TYPE_DIRECTIONAL;
-	directionalLight1.Direction = DirectX::XMFLOAT3(1.0f, -1.0f, 0.0f);
+	directionalLight1.Direction = DirectX::XMFLOAT3(0.0f, -1.0f, -1.0f);
 	directionalLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
 	directionalLight1.Intensity = 1.0f;
 
@@ -149,10 +149,30 @@ Game::Game()
 		shadowSRV.GetAddressOf()
 	);
 
-	//// Light view matrix (initial value)
-	//DirectX::XMMATRIX lightView = XMMatrixLookToLH(
-	//	-li
-	//);
+	// Light view matrix (initial value)
+	// got a little stuck here so referenced demo on github
+	// https://github.com/vixorien/ggp-demos/blob/main/GGP/14%20-%20Shadow%20Mapping/Game.cpp
+	// might need to adjust to be non diagonal direction
+	DirectX::XMMATRIX lightView = XMMatrixLookToLH(
+		DirectX::XMLoadFloat3(&sceneLights[0].Direction) * DirectX::XMVectorReplicate(-20.0f),
+		DirectX::XMLoadFloat3(&sceneLights[0].Direction),
+		//DirectX::XMVectorSet(0, 0, 0, 0),
+		DirectX::XMVectorSet(0, 1, 0, 0)
+	);
+	DirectX::XMStoreFloat4x4(&lightViewMatrix, lightView);
+
+	// Light projection matrix
+	float lightProjectionSize = 20.0f;
+	DirectX::XMMATRIX lightProjection = XMMatrixOrthographicLH(
+		lightProjectionSize,
+		lightProjectionSize,
+		1.0f,
+		100.0f
+	);
+	DirectX::XMStoreFloat4x4(&lightProjectionMatrix, lightProjection);
+
+	// Loading shadowmap vertex shader
+	shadowVS = LoadVertexShader(L"ShadowMapVS.cso");
 }
 
 
@@ -627,6 +647,8 @@ void Game::ImGuiUpdate(float deltaTime)
 		}
 	}
 
+	ImGui::Image(shadowSRV.Get(), ImVec2(512, 512));
+
 	ImGui::End();
 
 	// Show demo window if toggled
@@ -649,6 +671,61 @@ void Game::Draw(float deltaTime, float totalTime)
 		Graphics::Context->ClearRenderTargetView(Graphics::BackBufferRTV.Get(),	color);
 		Graphics::Context->ClearDepthStencilView(Graphics::DepthBufferDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 	}
+
+	// Rendering shadow map
+	// Resetting depth values to 1
+	Graphics::Context->ClearDepthStencilView(shadowDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+
+	// Setting up output merger state
+	ID3D11RenderTargetView* nullRTV{};
+	Graphics::Context->OMSetRenderTargets(1, &nullRTV, shadowDSV.Get());
+
+	// Deactivating pixel shader
+	Graphics::Context->PSSetShader(0, 0, 0);
+
+	// Changing viewport
+	D3D11_VIEWPORT viewport = {};
+	viewport.Width = (float)shadowMapResolution;
+	viewport.Height = (float)shadowMapResolution;
+	viewport.MaxDepth = 1.0f;
+	Graphics::Context->RSSetViewports(1, &viewport);
+
+	// Rending entities for shadowmap
+	Graphics::Context->VSSetShader(shadowVS.Get(), 0, 0);
+
+	// cbuffer data
+	struct ShadowVSData
+	{
+		DirectX::XMFLOAT4X4 world;
+		DirectX::XMFLOAT4X4 view;
+		DirectX::XMFLOAT4X4 proj;
+	};
+
+	ShadowVSData smvsData = {};
+	smvsData.view = lightViewMatrix;
+	smvsData.proj = lightProjectionMatrix;
+
+	for (std::shared_ptr<GameEntity> gameEntity : gameEntities) {
+		smvsData.world = gameEntity->GetTransform()->GetWorldMatrix();
+		Graphics::FillAndBindNextConstantBuffer(
+			&smvsData,
+			sizeof(smvsData),
+			D3D11_VERTEX_SHADER,
+			0
+		);
+
+		gameEntity->Draw();
+	}
+
+	// Resetting pipeline
+	viewport.Width = (float)Window::Width();
+	viewport.Height = (float)Window::Height();
+	Graphics::Context->RSSetViewports(1, &viewport);
+	Graphics::Context->OMSetRenderTargets(
+		1,
+		Graphics::BackBufferRTV.GetAddressOf(),
+		Graphics::DepthBufferDSV.Get()
+	);
 
 	//for (std::shared_ptr<Mesh> mesh : meshes) {
 	//	mesh->Draw();
