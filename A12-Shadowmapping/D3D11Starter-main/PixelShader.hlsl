@@ -18,8 +18,12 @@ Texture2D NormalMap : register(t1);
 Texture2D RoughnessMap : register(t2);
 Texture2D MetalnessMap : register(t3);
 
+// Shadowmap texture
+Texture2D ShadowMap : register(t5);
+
 // Sampler states
 SamplerState BasicSampler : register(s0);
+SamplerComparisonState ShadowSampler : register(s1);
 
 // --------------------------------------------------------
 // The entry point (main method) for our pixel shader
@@ -65,6 +69,14 @@ float4 main(VertexToPixel input) : SV_TARGET
     // Specular color calculation
     float3 specularColor = lerp(float3(0.04f, 0.04f, 0.04f), surfaceColor.rgb, metalness);
     
+    // Shadow Mapping
+    input.shadowMapPos /= input.shadowMapPos.w;
+    float2 shadowUV = input.shadowMapPos.xy * 0.5f + 0.5f;
+    shadowUV.y = 1 - shadowUV.y;
+    float distToLight = input.shadowMapPos.z;
+    float shadowAmount = ShadowMap.SampleCmpLevelZero(ShadowSampler, shadowUV, distToLight).r;
+    float distShadowMap = ShadowMap.Sample(BasicSampler, shadowUV).r;
+    
     // applying ambient light and color tint to surface color
     //float4 totalLight = surfaceColor * (ambientColor * (1 - metalness));
     float4 totalLight = 0;
@@ -76,7 +88,14 @@ float4 main(VertexToPixel input) : SV_TARGET
         switch (lights[i].Type)
         {
             case LIGHT_TYPE_DIRECTIONAL:
-                totalLight += directionalLight(surfaceColor, input.normal, lights[i], cameraPos, input.worldPosition, roughness, specularColor, metalness);
+                float4 lightResult = directionalLight(surfaceColor, input.normal, lights[i], cameraPos, input.worldPosition, roughness, specularColor, metalness);
+                
+                if (lights[i].CastShadows == true)
+                {
+                    lightResult *= shadowAmount;
+                }
+            
+                totalLight += lightResult;
                 break;
             case LIGHT_TYPE_POINT:
                 totalLight += pointLight(surfaceColor, input.normal, lights[i], cameraPos, input.worldPosition, roughness, specularColor, metalness);

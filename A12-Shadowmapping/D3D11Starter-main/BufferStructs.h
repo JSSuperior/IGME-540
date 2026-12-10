@@ -10,6 +10,8 @@ struct VertexShaderData {
 	DirectX::XMFLOAT4X4 projMatrix;
 	DirectX::XMFLOAT4X4 viewMatrix;
 	DirectX::XMFLOAT4X4 worldInvTranspose;
+	DirectX::XMFLOAT4X4 lightView;
+	DirectX::XMFLOAT4X4 lightProjection;
 };
 
 struct PixelShaderData {

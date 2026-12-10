@@ -8,6 +8,8 @@
 #define LIGHT_TYPE_POINT		1
 #define LIGHT_TYPE_SPOT			2
 
+// Borrowed the boolean for casting shadows from the demo
+// https://github.com/vixorien/ggp-demos/blob/main/GGP/14%20-%20Shadow%20Mapping/Game.cpp
 struct Light
 {
     int Type;
@@ -18,7 +20,8 @@ struct Light
     float3 Color;
     float SpotInnerAngle;
     float SpotOuterAngle;
-    float2 Padding;
+    bool CastShadows;
+    float Padding;
 };
     
 // Struct representing a single vertex worth of data
@@ -57,6 +60,7 @@ struct VertexToPixel
     float3 normal : NORMAL;
     float3 worldPosition : POSITION;
     float3 tangent : TANGENT;
+    float4 shadowMapPos : SHADOW_POSITION;
     //float3 tangent : TANGENT;
 };
 

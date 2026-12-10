@@ -17,5 +17,6 @@ struct Light
 	XMFLOAT3 Color;
 	float SpotInnerAngle;
 	float SpotOuterAngle;
-	XMFLOAT2 Padding;
+	bool CastShadows;
+	float Padding;
 };

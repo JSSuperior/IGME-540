@@ -73,42 +73,47 @@ Game::Game()
 	directionalLight1.Direction = DirectX::XMFLOAT3(0.0f, -1.0f, -1.0f);
 	directionalLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
 	directionalLight1.Intensity = 1.0f;
+	directionalLight1.CastShadows = true;
 
-	//Light directionalLight2 = {};
-	//directionalLight2.Type = LIGHT_TYPE_DIRECTIONAL;
-	//directionalLight2.Direction = DirectX::XMFLOAT3(-1.0f, 0.0f, 0.0f);
-	//directionalLight2.Color = DirectX::XMFLOAT3(1.0f, 0.2f, 0.2f);
-	//directionalLight2.Intensity = 0.5f;
+	Light directionalLight2 = {};
+	directionalLight2.Type = LIGHT_TYPE_DIRECTIONAL;
+	directionalLight2.Direction = DirectX::XMFLOAT3(-1.0f, 0.0f, 0.0f);
+	directionalLight2.Color = DirectX::XMFLOAT3(1.0f, 0.2f, 0.2f);
+	directionalLight2.Intensity = 0.5f;
+	directionalLight2.CastShadows = false;
 
-	//Light pointLight1 = {};
-	//pointLight1.Type = LIGHT_TYPE_POINT;
-	//pointLight1.Position = DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f);
-	//pointLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-	//pointLight1.Intensity = 1.0f;
-	//pointLight1.Range = 10.0f;
+	Light pointLight1 = {};
+	pointLight1.Type = LIGHT_TYPE_POINT;
+	pointLight1.Position = DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f);
+	pointLight1.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+	pointLight1.Intensity = 1.0f;
+	pointLight1.Range = 20.0f;
+	pointLight1.CastShadows = false;
 
-	//Light pointLight2 = {};
-	//pointLight2.Type = LIGHT_TYPE_POINT;
-	//pointLight2.Position = DirectX::XMFLOAT3(9.0f, 1.0f, 0.0f);
-	//pointLight2.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-	//pointLight2.Intensity = 1.0f;
-	//pointLight2.Range = 1.0f;
+	Light pointLight2 = {};
+	pointLight2.Type = LIGHT_TYPE_POINT;
+	pointLight2.Position = DirectX::XMFLOAT3(9.0f, 1.0f, 0.0f);
+	pointLight2.Color = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+	pointLight2.Intensity = 1.0f;
+	pointLight2.Range = 1.0f;
+	pointLight2.CastShadows = false;
 
-	//Light spotLight1 = {};
-	//spotLight1.Type = LIGHT_TYPE_SPOT;
-	//spotLight1.Position = DirectX::XMFLOAT3(3.0f, 2.0f, 0.0f);
-	//spotLight1.Direction = DirectX::XMFLOAT3(0.0f, -1.0f, 0.0f);
-	//spotLight1.SpotInnerAngle = DirectX::XMConvertToRadians(20.0f);
-	//spotLight1.SpotOuterAngle = DirectX::XMConvertToRadians(30.0f);
-	//spotLight1.Color = DirectX::XMFLOAT3(0.2f, 1.0f, 0.2f);
-	//spotLight1.Intensity = 1.0f;
-	//spotLight1.Range = 10.0f;
+	Light spotLight1 = {};
+	spotLight1.Type = LIGHT_TYPE_SPOT;
+	spotLight1.Position = DirectX::XMFLOAT3(3.0f, 2.0f, 0.0f);
+	spotLight1.Direction = DirectX::XMFLOAT3(0.0f, -1.0f, 0.0f);
+	spotLight1.SpotInnerAngle = DirectX::XMConvertToRadians(20.0f);
+	spotLight1.SpotOuterAngle = DirectX::XMConvertToRadians(30.0f);
+	spotLight1.Color = DirectX::XMFLOAT3(0.2f, 1.0f, 0.2f);
+	spotLight1.Intensity = 1.0f;
+	spotLight1.Range = 10.0f;
+	spotLight1.CastShadows = false;
 
 	sceneLights[0] = directionalLight1;
-	//sceneLights[1] = directionalLight2;
-	//sceneLights[2] = pointLight1;
-	//sceneLights[3] = pointLight2;
-	//sceneLights[4] = spotLight1;
+	sceneLights[1] = directionalLight2;
+	sceneLights[2] = pointLight1;
+	sceneLights[3] = pointLight2;
+	sceneLights[4] = spotLight1;
 
 	// Shadow map texture
 	D3D11_TEXTURE2D_DESC shadowDesc = {};
@@ -154,7 +159,7 @@ Game::Game()
 	// https://github.com/vixorien/ggp-demos/blob/main/GGP/14%20-%20Shadow%20Mapping/Game.cpp
 	// might need to adjust to be non diagonal direction
 	DirectX::XMMATRIX lightView = XMMatrixLookToLH(
-		DirectX::XMLoadFloat3(&sceneLights[0].Direction) * DirectX::XMVectorReplicate(-20.0f),
+		DirectX::XMLoadFloat3(&sceneLights[0].Direction) * DirectX::XMVectorReplicate(-15.0f),
 		DirectX::XMLoadFloat3(&sceneLights[0].Direction),
 		//DirectX::XMVectorSet(0, 0, 0, 0),
 		DirectX::XMVectorSet(0, 1, 0, 0)
@@ -173,6 +178,25 @@ Game::Game()
 
 	// Loading shadowmap vertex shader
 	shadowVS = LoadVertexShader(L"ShadowMapVS.cso");
+
+	// Shadow Rasterizer
+	D3D11_RASTERIZER_DESC shadowRastDesc = {};
+	shadowRastDesc.FillMode = D3D11_FILL_SOLID;
+	shadowRastDesc.CullMode = D3D11_CULL_BACK;
+	shadowRastDesc.DepthClipEnable = false;
+	shadowRastDesc.DepthBias = 1000;
+	shadowRastDesc.SlopeScaledDepthBias = 1.0f;
+	Graphics::Device->CreateRasterizerState(&shadowRastDesc, &shadowRasterizer);
+
+	// Shadow Sampler
+	D3D11_SAMPLER_DESC shadowSampDesc = {};
+	shadowSampDesc.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR;
+	shadowSampDesc.ComparisonFunc = D3D11_COMPARISON_LESS;
+	shadowSampDesc.AddressU = D3D11_TEXTURE_ADDRESS_BORDER;
+	shadowSampDesc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
+	shadowSampDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
+	shadowSampDesc.BorderColor[0] = 1.0f;
+	Graphics::Device->CreateSamplerState(&shadowSampDesc, &shadowSampler);
 }
 
 
@@ -683,6 +707,9 @@ void Game::Draw(float deltaTime, float totalTime)
 	// Deactivating pixel shader
 	Graphics::Context->PSSetShader(0, 0, 0);
 
+	// Setting rasterizer
+	Graphics::Context->RSSetState(shadowRasterizer.Get());
+
 	// Changing viewport
 	D3D11_VIEWPORT viewport = {};
 	viewport.Width = (float)shadowMapResolution;
@@ -721,22 +748,33 @@ void Game::Draw(float deltaTime, float totalTime)
 	viewport.Width = (float)Window::Width();
 	viewport.Height = (float)Window::Height();
 	Graphics::Context->RSSetViewports(1, &viewport);
+	Graphics::Context->RSSetState(0);
 	Graphics::Context->OMSetRenderTargets(
 		1,
 		Graphics::BackBufferRTV.GetAddressOf(),
 		Graphics::DepthBufferDSV.Get()
 	);
 
+	// Setting shadowmap buffer
+	
+
 	//for (std::shared_ptr<Mesh> mesh : meshes) {
 	//	mesh->Draw();
 	//}
 	//triangle->Draw();
 	for (std::shared_ptr<GameEntity> gameEntity : gameEntities) {
+		gameEntity->GetMaterial()->BindTexturesAndSamplers();
+
 		// Set the active vertex and pixel shaders
 		//  - Once you start applying different shaders to different objects,
 		//    these calls will need to happen multiple times per frame
 		Graphics::Context->VSSetShader(gameEntity->GetMaterial()->GetVertexShader().Get(), 0, 0);
 		Graphics::Context->PSSetShader(gameEntity->GetMaterial()->GetPixelShader().Get(), 0, 0);
+
+		// Moved this to here, tried it outside but I think it got overwritten by the bind textures and samplers
+		// probably not the most efficient
+		Graphics::Context->PSSetShaderResources(5, 1, shadowSRV.GetAddressOf());
+		Graphics::Context->PSSetSamplers(1, 1, shadowSampler.GetAddressOf());
 
 		// Creating vertex shader data
 		VertexShaderData vsData{};
@@ -747,6 +785,10 @@ void Game::Draw(float deltaTime, float totalTime)
 		vsData.projMatrix = cameras[activeCameraNum]->GetProjMatrix();
 		vsData.viewMatrix = cameras[activeCameraNum]->GetViewMatrix();
 		vsData.worldInvTranspose = gameEntity->GetTransform()->GetWorldInverseTransposeMatrix();
+
+		// shadowmap data
+		vsData.lightView = lightViewMatrix;
+		vsData.lightProjection = lightProjectionMatrix;
 
 		// mapping/passing info to buffer
 		Graphics::FillAndBindNextConstantBuffer(
@@ -775,7 +817,6 @@ void Game::Draw(float deltaTime, float totalTime)
 			D3D11_PIXEL_SHADER,
 			0);
 
-		gameEntity->GetMaterial()->BindTexturesAndSamplers();
 		gameEntity->Draw();
 	}
 
@@ -791,6 +832,9 @@ void Game::Draw(float deltaTime, float totalTime)
 	// - These should happen exactly ONCE PER FRAME
 	// - At the very end of the frame (after drawing *everything*)
 	{
+		ID3D11ShaderResourceView* nullSRVs[128] = {};
+		Graphics::Context->PSSetShaderResources(0, 128, nullSRVs);
+
 		// Present at the end of the frame
 		bool vsync = Graphics::VsyncState();
 		Graphics::SwapChain->Present(
