@@ -26,6 +26,7 @@ public:
 	void ImGuiUpdate(float deltaTime);
 	void Draw(float deltaTime, float totalTime);
 	void OnResize();
+	void CreatePostProcessResources();
 
 	// Vertex and pixel shaders helper functions
 	Microsoft::WRL::ComPtr<ID3D11VertexShader> LoadVertexShader(const std::wstring filePath);
@@ -86,5 +87,12 @@ private:
 	DirectX::XMFLOAT4X4 lightViewMatrix;
 	DirectX::XMFLOAT4X4 lightProjectionMatrix;
 	int shadowMapResolution = 1024; // should be a power of 2
+
+	// Post processing items
+	Microsoft::WRL::ComPtr<ID3D11SamplerState> ppSampler;
+	Microsoft::WRL::ComPtr<ID3D11VertexShader> ppVS;
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> ppPS;
+	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> ppRTV;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> ppSRV;
 };
 
