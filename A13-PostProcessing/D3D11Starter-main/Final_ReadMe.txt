@@ -1,0 +1,1 @@
+I added a fixed amount of chromatic aberration as my additional post processing effect. Should hopefully be pretty hard to miss while the program is running.

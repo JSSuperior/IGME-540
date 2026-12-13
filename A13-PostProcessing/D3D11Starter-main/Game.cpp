@@ -478,7 +478,9 @@ void Game::CreatePostProcessResources()
 	textureDesc.Usage = D3D11_USAGE_DEFAULT;
 
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> ppTexture;
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> ppTexture2;
 	Graphics::Device->CreateTexture2D(&textureDesc, 0, ppTexture.GetAddressOf());
+	Graphics::Device->CreateTexture2D(&textureDesc, 0, ppTexture2.GetAddressOf());
 
 	// Render target view
 	D3D11_RENDER_TARGET_VIEW_DESC rtvDesc = {};
@@ -495,7 +497,7 @@ void Game::CreatePostProcessResources()
 
 	// Second render target view
 	Graphics::Device->CreateRenderTargetView(
-		ppTexture.Get(),
+		ppTexture2.Get(),
 		&rtvDesc,
 		ppRTV2.ReleaseAndGetAddressOf()
 	);
@@ -508,7 +510,7 @@ void Game::CreatePostProcessResources()
 	);
 
 	Graphics::Device->CreateShaderResourceView(
-		ppTexture.Get(),
+		ppTexture2.Get(),
 		0,
 		ppSRV2.ReleaseAndGetAddressOf()
 	);
@@ -842,7 +844,7 @@ void Game::Draw(float deltaTime, float totalTime)
 	);
 
 	// Setting render target for post processing
-	Graphics::Context->OMSetRenderTargets(1, ppRTV.GetAddressOf(), Graphics::DepthBufferDSV.Get());
+	Graphics::Context->OMSetRenderTargets(1, ppRTV2.GetAddressOf(), Graphics::DepthBufferDSV.Get());
 
 	//for (std::shared_ptr<Mesh> mesh : meshes) {
 	//	mesh->Draw();
@@ -909,35 +911,35 @@ void Game::Draw(float deltaTime, float totalTime)
 	sky->Draw(cameras[activeCameraNum]);
 
 	// Post processing
+	// 
 	//Graphics::Context->OMSetRenderTargets(1, &nullRTV, 0);
-	Graphics::Context->OMSetRenderTargets(1, ppRTV2.GetAddressOf(), 0);
-	//Graphics::Context->OMSetRenderTargets(1, Graphics::BackBufferRTV.GetAddressOf(), 0);
-
+	Graphics::Context->OMSetRenderTargets(1, ppRTV.GetAddressOf(), 0);
 	Graphics::Context->VSSetShader(ppVS.Get(), 0, 0);
-	Graphics::Context->PSSetShaderResources(0, 1, ppSRV.GetAddressOf());
 	Graphics::Context->PSSetSamplers(0, 1, ppSampler.GetAddressOf());
 
 	// Chromatic Aberration
+	Graphics::Context->PSSetShaderResources(0, 1, ppSRV2.GetAddressOf());
 	Graphics::Context->PSSetShader(chromaticAberration.Get(), 0, 0);
 	Graphics::Context->Draw(3, 0);
 
 	// Box Blur
-	//Graphics::Context->OMSetRenderTargets(1, Graphics::BackBufferRTV.GetAddressOf(), 0);
-	//Graphics::Context->PSSetShader(ppPS.Get(), 0, 0);
+	Graphics::Context->OMSetRenderTargets(1, Graphics::BackBufferRTV.GetAddressOf(), 0);
+	Graphics::Context->PSSetShaderResources(0, 1, ppSRV.GetAddressOf());
+	Graphics::Context->PSSetShader(ppPS.Get(), 0, 0);
 
-	//BoxBlurShaderData bbpsData = {};
-	//bbpsData.blurRadius = blurAmount;
-	//bbpsData.pixelWidth = 1.0f / Window::Width();
-	//bbpsData.pixelHeight = 1.0f / Window::Height();
-	//
-	//Graphics::FillAndBindNextConstantBuffer(
-	//	&bbpsData,
-	//	sizeof(bbpsData),
-	//	D3D11_PIXEL_SHADER,
-	//	0
-	//);
+	BoxBlurShaderData bbpsData = {};
+	bbpsData.blurRadius = blurAmount;
+	bbpsData.pixelWidth = 1.0f / Window::Width();
+	bbpsData.pixelHeight = 1.0f / Window::Height();
+	
+	Graphics::FillAndBindNextConstantBuffer(
+		&bbpsData,
+		sizeof(bbpsData),
+		D3D11_PIXEL_SHADER,
+		0
+	);
 
-	//Graphics::Context->Draw(3, 0);
+	Graphics::Context->Draw(3, 0);
 
 	// DRAW ImGui UI
 	{
@@ -965,3 +967,6 @@ void Game::Draw(float deltaTime, float totalTime)
 			Graphics::DepthBufferDSV.Get());
 	}
 }
+
+//	Graphics::Context->OMSetRenderTargets(0, nullptr, nullptr);
+// Graphics::Context->PSSetShaderResources(0, 1, nullSRVs);
