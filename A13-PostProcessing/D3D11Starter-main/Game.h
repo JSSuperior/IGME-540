@@ -94,5 +94,9 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11PixelShader> ppPS;
 	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> ppRTV;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> ppSRV;
+	int blurAmount = 1;
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> chromaticAberration;
+	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> ppRTV2;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> ppSRV2;
 };
 

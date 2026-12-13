@@ -29,3 +29,9 @@ struct SkyBoxShaderData {
 	DirectX::XMFLOAT4X4 viewMatrix;
 	DirectX::XMFLOAT4X4 projMatrix;
 };
+
+struct BoxBlurShaderData {
+	int blurRadius;
+	float pixelWidth;
+	float pixelHeight;
+};

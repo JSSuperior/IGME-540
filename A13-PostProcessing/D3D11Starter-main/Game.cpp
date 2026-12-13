@@ -208,9 +208,12 @@ Game::Game()
 	Graphics::Device->CreateSamplerState(&ppSampDesc, ppSampler.GetAddressOf());
 
 	CreatePostProcessResources();
+
+	// Loading post processing vertex shader & ps
+	ppVS = LoadVertexShader(L"FullscreenVS.cso");
+	ppPS = LoadPixelShader(L"BoxBlurPS.cso");
+	chromaticAberration = LoadPixelShader(L"ChromaticAberrationPS.cso");
 }
-
-
 
 // --------------------------------------------------------
 // Clean up memory or objects created by this class
@@ -457,6 +460,8 @@ void Game::CreatePostProcessResources()
 {
 	ppSRV.Reset();
 	ppRTV.Reset();
+	ppSRV2.Reset();
+	ppRTV2.Reset();
 
 	// Post Process Render target creation
 	D3D11_TEXTURE2D_DESC textureDesc = {};
@@ -480,10 +485,19 @@ void Game::CreatePostProcessResources()
 	rtvDesc.Format = textureDesc.Format;
 	rtvDesc.Texture2D.MipSlice = 0;
 	rtvDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+
+	// First render target view
 	Graphics::Device->CreateRenderTargetView(
 		ppTexture.Get(),
 		&rtvDesc,
 		ppRTV.ReleaseAndGetAddressOf()
+	);
+
+	// Second render target view
+	Graphics::Device->CreateRenderTargetView(
+		ppTexture.Get(),
+		&rtvDesc,
+		ppRTV2.ReleaseAndGetAddressOf()
 	);
 
 	// Creating shader resource view
@@ -491,6 +505,12 @@ void Game::CreatePostProcessResources()
 		ppTexture.Get(),
 		0,
 		ppSRV.ReleaseAndGetAddressOf()
+	);
+
+	Graphics::Device->CreateShaderResourceView(
+		ppTexture.Get(),
+		0,
+		ppSRV2.ReleaseAndGetAddressOf()
 	);
 }
 
@@ -726,7 +746,14 @@ void Game::ImGuiUpdate(float deltaTime)
 		}
 	}
 
-	ImGui::Image(shadowSRV.Get(), ImVec2(512, 512));
+	// A12 Shadow mapping stuff
+	if (ImGui::CollapsingHeader("ShadowMapSRV")) {
+		ImGui::Image(shadowSRV.Get(), ImVec2(512, 512));
+	}
+	
+	if (ImGui::CollapsingHeader("Post Processing")) {
+		ImGui::DragInt("Blur Radius", &blurAmount, 1.0f, 0, 20);
+	}
 
 	ImGui::End();
 
@@ -749,6 +776,10 @@ void Game::Draw(float deltaTime, float totalTime)
 		const float color[4] = { 0.4f, 0.6f, 0.75f, 0.0f };
 		Graphics::Context->ClearRenderTargetView(Graphics::BackBufferRTV.Get(),	color);
 		Graphics::Context->ClearDepthStencilView(Graphics::DepthBufferDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+
+		// Clearing post processing render targets
+		Graphics::Context->ClearRenderTargetView(ppRTV.Get(), color);
+		Graphics::Context->ClearRenderTargetView(ppRTV2.Get(), color);
 	}
 
 	// Rendering shadow map
@@ -810,8 +841,8 @@ void Game::Draw(float deltaTime, float totalTime)
 		Graphics::DepthBufferDSV.Get()
 	);
 
-	// Setting shadowmap buffer
-	
+	// Setting render target for post processing
+	Graphics::Context->OMSetRenderTargets(1, ppRTV.GetAddressOf(), Graphics::DepthBufferDSV.Get());
 
 	//for (std::shared_ptr<Mesh> mesh : meshes) {
 	//	mesh->Draw();
@@ -876,6 +907,37 @@ void Game::Draw(float deltaTime, float totalTime)
 	}
 
 	sky->Draw(cameras[activeCameraNum]);
+
+	// Post processing
+	//Graphics::Context->OMSetRenderTargets(1, &nullRTV, 0);
+	Graphics::Context->OMSetRenderTargets(1, ppRTV2.GetAddressOf(), 0);
+	//Graphics::Context->OMSetRenderTargets(1, Graphics::BackBufferRTV.GetAddressOf(), 0);
+
+	Graphics::Context->VSSetShader(ppVS.Get(), 0, 0);
+	Graphics::Context->PSSetShaderResources(0, 1, ppSRV.GetAddressOf());
+	Graphics::Context->PSSetSamplers(0, 1, ppSampler.GetAddressOf());
+
+	// Chromatic Aberration
+	Graphics::Context->PSSetShader(chromaticAberration.Get(), 0, 0);
+	Graphics::Context->Draw(3, 0);
+
+	// Box Blur
+	//Graphics::Context->OMSetRenderTargets(1, Graphics::BackBufferRTV.GetAddressOf(), 0);
+	//Graphics::Context->PSSetShader(ppPS.Get(), 0, 0);
+
+	//BoxBlurShaderData bbpsData = {};
+	//bbpsData.blurRadius = blurAmount;
+	//bbpsData.pixelWidth = 1.0f / Window::Width();
+	//bbpsData.pixelHeight = 1.0f / Window::Height();
+	//
+	//Graphics::FillAndBindNextConstantBuffer(
+	//	&bbpsData,
+	//	sizeof(bbpsData),
+	//	D3D11_PIXEL_SHADER,
+	//	0
+	//);
+
+	//Graphics::Context->Draw(3, 0);
 
 	// DRAW ImGui UI
 	{
